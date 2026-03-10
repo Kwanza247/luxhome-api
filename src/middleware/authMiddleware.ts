@@ -1,0 +1,57 @@
+import { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET as string;
+
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET is required");
+}
+
+interface AccessTokenPayload {
+  id: string;
+  role: "renter" | "host";
+}
+
+export const protect = (req: Request, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({
+      success: false,
+      message: "No token provided",
+    });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: "No token provided",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(
+      token,
+      JWT_SECRET,
+    ) as unknown as AccessTokenPayload;
+
+    req.user = {
+      id: decoded.id,
+      role: decoded.role,
+    };
+
+    next();
+  } catch (err: any) {
+    console.error("[protect] Token verification failed:", err.message);
+
+    const message =
+      err.name === "TokenExpiredError" ? "Token has expired" : "Invalid token";
+
+    return res.status(401).json({
+      success: false,
+      message,
+    });
+  }
+};
