@@ -15,7 +15,7 @@ export const onboardingProtect = (
   if (!authHeader?.startsWith("Bearer ")) {
     return res.status(401).json({
       success: false,
-      message: "No token provided – use Bearer <onboarding token>",
+      message: "You are not authorized to perform this action ",
     });
   }
 
@@ -24,7 +24,7 @@ export const onboardingProtect = (
   if (!token) {
     return res.status(401).json({
       success: false,
-      message: "No token provided – use Bearer <onboarding token>",
+      message: "You are not authorized to perform this action ",
     });
   }
 
