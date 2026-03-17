@@ -64,6 +64,16 @@ PropertySchema.index({ coordinates: "2dsphere" });
 PropertySchema.index({ owner: 1 });
 PropertySchema.index({ status: 1 });
 
+//property search indexes
+PropertySchema.index({
+  title: "text",
+  description: "text",
+  location: "text",
+});
+
+PropertySchema.index({ price: 1 });
+PropertySchema.index({ features: 1 });
+
 const Property: Model<IProperty> = mongoose.model<IProperty>(
   "Property",
   PropertySchema,
