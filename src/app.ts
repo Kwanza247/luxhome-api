@@ -1,4 +1,5 @@
 import express, { Request, Response } from "express";
+import cors from "cors";
 import testRoute from "./routes/testRoute";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
@@ -6,6 +7,21 @@ import propertyRoutes from "./routes/propertyRoutes";
 import searchRoutes from "./routes/searchRoute";
 
 const app = express();
+
+app.use(
+  cors({
+    origin: ["http://localhost:3000", "http://localhost:3001"],
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-requested-with",
+      "Accept",
+      "Origin",
+    ],
+  }),
+);
 
 app.use(express.json());
 app.use("/api/v1", testRoute);
