@@ -4,7 +4,7 @@ dotenv.config();
 
 export const connectDb = async () => {
   const mongo_string: string =
-    process.env.CONNECTION_STRING || "mongodb://localhost:27017/luxhome";
+    process.env.MONGO_URI || "mongodb://localhost:27017/luxhome";
   try {
     const connect = await mongoose.connect(mongo_string);
     console.log(
