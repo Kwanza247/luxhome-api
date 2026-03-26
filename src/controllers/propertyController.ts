@@ -4,6 +4,7 @@ import fetch from "node-fetch";
 import { v2 as cloudinary } from "cloudinary";
 import { Readable } from "stream";
 import mongoose, { Schema, Document, Model, Types } from "mongoose";
+import { client } from "../config/algolia";
 
 const MAPBOX_ACCESS_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 
@@ -169,6 +170,20 @@ export const createProperty = async (
     const saved = await property.save();
     await saved.populate("owner", "displayName businessName avatar");
 
+    await client.saveObject({
+      indexName: "properties",
+      body: {
+        objectID: saved._id.toString(),
+        title: saved.title,
+        description: saved.description,
+        location: saved.location,
+        price: saved.price,
+        features: saved.features,
+        bedrooms: saved.bedrooms,
+        bathrooms: saved.bathrooms,
+        status: saved.status,
+      },
+    });
     return res.status(201).json({
       success: true,
       message: "Property created successfully",
@@ -248,6 +263,27 @@ export const updateProperty = async (
       { new: true, runValidators: true },
     ).populate("owner", "displayName businessName avatar");
 
+
+    if (updated) {
+      try {
+        await client.saveObject({
+          indexName: "properties",
+          body: {
+            objectID: updated._id.toString(), // SAME ID → triggers update
+            title: updated.title,
+            description: updated.description,
+            location: updated.location,
+            price: updated.price,
+            features: updated.features,
+            bedrooms: updated.bedrooms,
+            bathrooms: updated.bathrooms,
+            status: updated.status,
+          },
+        });
+      } catch (err) {
+        console.error("Algolia update failed:", err);
+      }
+    }
     return res.json({
       success: true,
       message: "Property updated successfully",
@@ -312,6 +348,13 @@ export const deleteProperty = async (
   try {
     const { id } = req.params;
 
+    if (!id || Array.isArray(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid property ID",
+      });
+    }
+
     if (!req.user) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
@@ -342,6 +385,16 @@ export const deleteProperty = async (
     }
 
     await Property.findByIdAndDelete(id);
+
+
+    try {
+      await client.deleteObject({
+        indexName: "properties",
+        objectID: id,
+      });
+    } catch (err) {
+      console.error("Algolia delete failed:", err);
+    }
 
     return res.json({
       success: true,

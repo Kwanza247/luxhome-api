@@ -1,7 +1,17 @@
 import Property from "../models/Property";
 import { buildSearchQuery } from "../utils/queryBuilder";
+import { generateCacheKey, getCache, setCache } from "../utils/cache";
+
 
 export const searchProperties = async (query: any) => {
+  const cacheKey =  generateCacheKey(query);
+
+  const cached = await getCache(cacheKey);
+  if(cached){
+    console.log("serving from cached");
+    return cached;
+  };
+
   const filters = buildSearchQuery(query);
 
   const page = Number(query.page) || 1;
@@ -20,7 +30,7 @@ export const searchProperties = async (query: any) => {
 
   const total = await Property.countDocuments(filters);
 
-  return {
+  const result =  {
     properties,
     pagination: {
       total,
@@ -28,4 +38,7 @@ export const searchProperties = async (query: any) => {
       limit,
     },
   };
+
+  await setCache(cacheKey, result);
+  return result;
 };
