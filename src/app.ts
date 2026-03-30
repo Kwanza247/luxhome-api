@@ -8,12 +8,17 @@ import searchRoutes from "./routes/searchRoute";
 import bookingRoutes from "./routes/bookingRoutes";
 import paymentRoutes from "./routes/paymentRoutes";
 import { handleWebhook } from "./controllers/paymentController";
+import autocompleteRoutes from "./routes/autocompleteRoute";
 
 const app = express();
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "http://localhost:3001"],
+    origin: [
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "https://luxhome-client.vercel.app/",
+    ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: [
@@ -36,5 +41,6 @@ app.use("/properties", propertyRoutes);
 app.use("/bookings", bookingRoutes);
 app.use("/payments", paymentRoutes);
 app.use("/api", searchRoutes);
+app.use("/api", autocompleteRoutes);
 
 export default app;
