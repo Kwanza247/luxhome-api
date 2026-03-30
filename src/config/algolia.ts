@@ -1,12 +1,11 @@
-import {algoliasearch} from 'algoliasearch';
+import { algoliasearch } from "algoliasearch";
 import dotenv from "dotenv";
-dotenv.config()
-
+dotenv.config();
 
 const client = algoliasearch(
-    process.env.ALGOLIA_APP_ID!,
-    process.env.ALGOLIA_API_KEY! 
+  process.env.ALGOLIA_APP_ID!,
+  process.env.ALGOLIA_API_KEY!,
 );
 
 // export const index = client.initIndex("properties");
-export {client}
+export { client };

@@ -7,12 +7,15 @@ import propertyRoutes from "./routes/propertyRoutes";
 import searchRoutes from "./routes/searchRoute";
 import autocompleteRoutes from "./routes/autocompleteRoute";
 
-
 const app = express();
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "http://localhost:3001"],
+    origin: [
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "https://luxhome-client.vercel.app/",
+    ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: [
