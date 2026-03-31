@@ -2,6 +2,9 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 dotenv.config();
 
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 export const connectDb = async () => {
   const mongo_string: string =
     process.env.MONGO_URI || "mongodb://localhost:27017/luxhome";
