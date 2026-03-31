@@ -6,6 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "tsc",
+    "seed:admin": "ts-node src/seeders/adminSeeder.ts",
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
     "sync:algolia": "ts-node src/scripts/syncAlgolia.ts"
