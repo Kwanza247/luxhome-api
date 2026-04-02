@@ -4,9 +4,10 @@ import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import propertyRoutes from "./routes/propertyRoutes";
 import searchRoutes from "./routes/searchRoute";
+import bookingRoutes from "./routes/bookingRoutes";
+import paymentRoutes from "./routes/paymentRoutes";
+import { handleWebhook } from "./controllers/paymentController";
 import autocompleteRoutes from "./routes/autocompleteRoute";
-import swaggerUi from "swagger-ui-express";
-import swaggerSpec from "./config/swagger"
 
 const app = express();
 
@@ -15,7 +16,7 @@ app.use(
     origin: [
       "http://localhost:3000",
       "http://localhost:3001",
-      "https://luxhome-client.vercel.app/",
+      "https://luxhome-client.vercel.app",
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -29,11 +30,13 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.post("/payments/webhook", express.raw({ type: "application/json" }), handleWebhook as any);
 
-app.use("/api/auth", authRoutes);
-app.use("/api/users", userRoutes);
-//dont reorder these routes,static routes should be above dynamic ones
+app.use(express.json());
+app.use("/api/v1", testRoute);
+app.use("/auth", authRoutes);
+app.use("/users", userRoutes);
+app.use("/properties", propertyRoutes);
 app.use("/api", searchRoutes);
 app.use("/api", autocompleteRoutes);
 

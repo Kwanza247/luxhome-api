@@ -9,7 +9,14 @@ if (!JWT_SECRET) {
 
 interface AccessTokenPayload {
   id: string;
-  role: "renter" | "host";
+  role: "renter" | "host" | "admin";
+}
+
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    role: "renter" | "host" | "admin";
+  };
 }
 
 export const protect = (req: Request, res: Response, next: NextFunction) => {
@@ -54,4 +61,18 @@ export const protect = (req: Request, res: Response, next: NextFunction) => {
       message,
     });
   }
+};
+
+export const adminOnly = (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  if (!req.user || req.user.role !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Admin privileges required.",
+    });
+  }
+  next();
 };
