@@ -234,18 +234,113 @@ export const completeProfile = async (
   }
 };
 
+// export const login = async (req: Request, res: Response) => {
+//   try {
+//     const { username, email, password } = req.body;
+
+//     // Improved validation
+//     if (!password?.trim()) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Password is required",
+//       });
+//     }
+
+//     if (!username?.trim() && !email?.trim()) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Username or email is required",
+//       });
+//     }
+
+//     // Find user by username OR email (flexible for admin + normal users)
+//     const user = await User.findOne({
+//       $or: [
+//         { username: username?.trim() },
+//         { email: (email || username)?.trim().toLowerCase() },
+//       ],
+//     }).select("+password");
+
+//     if (!user) {
+//       return res.status(401).json({
+//         success: false,
+//         message: "Invalid credentials",
+//       });
+//     }
+
+//     if (!(await user.comparePassword(password.trim()))) {
+//       return res.status(401).json({
+//         success: false,
+//         message: "Invalid credentials",
+//       });
+//     }
+
+//     if (!user.isVerified) {
+//       return res.status(403).json({
+//         success: false,
+//         message: "Email not verified. Please verify your email first.",
+//       });
+//     }
+
+//     // Allow admin even if role is not set (for seeded admin)
+//     if (!user.role && user.role !== "admin") {
+//       return res.status(403).json({
+//         success: false,
+//         message: "Please complete onboarding first",
+//       });
+//     }
+
+//     const token = generateAccessToken(user._id.toString(), user.role!);
+
+//     return res.json({
+//       success: true,
+//       message: "Login successful",
+//       accessToken: token,
+//       token: token, // Extra safety
+//       user: {
+//         id: user._id,
+//         username: user.username,
+//         email: user.email,
+//         role: user.role,
+//         displayName: user.displayName,
+//         businessName: user.businessName,
+//         phone: user.phone,
+//         avatar: user.avatar,
+//         isVerified: user.isVerified,
+//       },
+//     });
+//   } catch (err: any) {
+//     console.error("Login error:", err);
+//     return res.status(500).json({
+//       success: false,
+//       message: "Server error during login",
+//     });
+//   }
+// };
+
 export const login = async (req: Request, res: Response) => {
   try {
-    const { username, password } = req.body;
-    if (!username?.trim() || !password?.trim()) {
+    const { username, email, password } = req.body;
+
+    if (!password?.trim()) {
       return res
         .status(400)
-        .json({ success: false, message: "Username and password required" });
+        .json({ success: false, message: "Password is required" });
     }
 
-    const user = await User.findOne({ username: username.trim() }).select(
-      "+password",
-    );
+    if (!username?.trim() && !email?.trim()) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Username or email is required" });
+    }
+
+    const user = await User.findOne({
+      $or: [
+        { username: username?.trim() },
+        { email: (email || username)?.trim().toLowerCase() },
+      ],
+    }).select("+password");
+
     if (!user || !(await user.comparePassword(password.trim()))) {
       return res
         .status(401)
@@ -258,13 +353,22 @@ export const login = async (req: Request, res: Response) => {
         .json({ success: false, message: "Email not verified" });
     }
 
-    if (!user.role) {
+    if (!user.role && user.role !== "admin") {
       return res
         .status(403)
         .json({ success: false, message: "Please complete onboarding first" });
     }
 
-    const token = generateAccessToken(user._id.toString(), user.role);
+    const token = generateAccessToken(user._id.toString(), user.role!);
+
+    // Set cookie for ALL users (admin + host + renter)
+    res.cookie("token", token, {
+      httpOnly: false, // Allow client-side access for Next.js
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      path: "/",
+    });
 
     return res.json({
       success: true,
@@ -279,11 +383,58 @@ export const login = async (req: Request, res: Response) => {
         businessName: user.businessName,
         phone: user.phone,
         avatar: user.avatar,
+        isVerified: user.isVerified,
       },
     });
   } catch (err: any) {
-    console.error(err);
-    return res.status(500).json({ success: false, message: "Server error" });
+    console.error("Login error:", err);
+    return res
+      .status(500)
+      .json({ success: false, message: "Server error during login" });
+  }
+};
+
+export const getMe = async (req: Request, res: Response) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Not authenticated",
+      });
+    }
+
+    const user = await User.findById(req.user.id).select(
+      "-password -verificationCode -verificationCodeExpires -__v",
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        displayName: user.displayName,
+        businessName: user.businessName,
+        phone: user.phone,
+        avatar: user.avatar,
+        isVerified: user.isVerified,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error: any) {
+    console.error("getMe error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching profile",
+    });
   }
 };
 
