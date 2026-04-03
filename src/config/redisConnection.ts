@@ -1,39 +1,19 @@
-// import Redis from "ioredis";
-// const redis = new Redis({
-//   host: "127.0.0.1",
-//   port: 6379,
-// });
-
-// redis.on("connect", () => {
-//   console.log("redis connected");
-// });
-
-// redis.on("error", (err: any) => {
-//   console.error("error connecting to redis", err);
-// });
-
-// export default redis;
-
 import Redis from "ioredis";
 
-let redis: any;
+let redis: Redis | null = null;
 
-if (process.env.NODE_ENV === "production") {
-  redis = new Redis({
-    host: "127.0.0.1",
-    port: 6379,
-  });
+if (process.env.REDIS_URL) {
+  redis = new Redis(process.env.REDIS_URL);
 
   redis.on("connect", () => {
-    console.log("redis connected");
+    console.log("Redis connected");
   });
 
-  redis.on("error", (err: any) => {
-    console.error("error connecting to redis", err);
+  redis.on("error", (err) => {
+    console.error("Redis error:", err);
   });
 } else {
-  console.warn("⚠️ Redis disabled in development");
-  redis = null;
+  console.warn("REDIS_URL not set. Redis caching disabled");
 }
 
 export default redis;

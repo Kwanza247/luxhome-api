@@ -5,6 +5,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { Readable } from "stream";
 import mongoose, { Schema, Document, Model, Types } from "mongoose";
 import { client } from "../config/algolia";
+import { clearCacheByPattern } from "../utils/cache";
 
 const MAPBOX_ACCESS_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
 
@@ -73,6 +74,7 @@ async function uploadBufferToCloudinary(
   });
 }
 
+// CREATE PROPERTY
 export const createProperty = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -184,6 +186,10 @@ export const createProperty = async (
         status: saved.status,
       },
     });
+
+    // CLEAR CACHE after creation
+    await clearCacheByPattern("properties*");
+
     return res.status(201).json({
       success: true,
       message: "Property created successfully",
@@ -195,6 +201,7 @@ export const createProperty = async (
   }
 };
 
+// UPDATE PROPERTY
 export const updateProperty = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -263,13 +270,12 @@ export const updateProperty = async (
       { new: true, runValidators: true },
     ).populate("owner", "displayName businessName avatar");
 
-
     if (updated) {
       try {
         await client.saveObject({
           indexName: "properties",
           body: {
-            objectID: updated._id.toString(), // SAME ID → triggers update
+            objectID: updated._id.toString(),
             title: updated.title,
             description: updated.description,
             location: updated.location,
@@ -284,6 +290,10 @@ export const updateProperty = async (
         console.error("Algolia update failed:", err);
       }
     }
+
+    // CLEAR CACHE after update
+    await clearCacheByPattern("properties*");
+
     return res.json({
       success: true,
       message: "Property updated successfully",
@@ -295,6 +305,7 @@ export const updateProperty = async (
   }
 };
 
+// GET MY PROPERTIES
 export const getMyProperties = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -322,8 +333,7 @@ export const getMyProperties = async (
   }
 };
 
-// only verified properties will be returned , but for now let's return pending properties
-
+// GET ALL PROPERTIES
 export const getAllProperties = async (req: Request, res: Response) => {
   try {
     const properties = await Property.find({ status: "pending" })
@@ -341,6 +351,7 @@ export const getAllProperties = async (req: Request, res: Response) => {
   }
 };
 
+// DELETE PROPERTY
 export const deleteProperty = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -386,7 +397,6 @@ export const deleteProperty = async (
 
     await Property.findByIdAndDelete(id);
 
-
     try {
       await client.deleteObject({
         indexName: "properties",
@@ -395,6 +405,9 @@ export const deleteProperty = async (
     } catch (err) {
       console.error("Algolia delete failed:", err);
     }
+
+    // CLEAR CACHE after deletion
+    await clearCacheByPattern("properties*");
 
     return res.json({
       success: true,
@@ -406,8 +419,7 @@ export const deleteProperty = async (
   }
 };
 
-// only verified properties will be returned , but for now let's return pending properties
-
+// GET PROPERTY BY ID
 export const getPropertyById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
