@@ -8,6 +8,7 @@ import {
   forgotPassword,
   resetPassword,
   upload,
+  getMe,
 } from "../controllers/authController";
 import { protect } from "../middleware/authMiddleware";
 import { onboardingProtect } from "../middleware/onboardingProtect";
@@ -28,5 +29,7 @@ router.post(
 router.post("/login", login);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
+
+router.get("/me", protect, getMe as any);
 
 export default router;

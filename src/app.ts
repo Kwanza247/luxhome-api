@@ -33,7 +33,11 @@ app.use(
   }),
 );
 
-app.post("/payments/webhook", express.raw({ type: "application/json" }), handleWebhook as any);
+app.post(
+  "/payments/webhook",
+  express.raw({ type: "application/json" }),
+  handleWebhook as any,
+);
 
 app.use(express.json());
 app.use("/api/v1", testRoute);
