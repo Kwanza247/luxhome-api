@@ -47,8 +47,8 @@ app.use(express.json());
 //dont reorder these routes,static routes should be above dynamic ones
 
 // admin routes starts here
-app.use("/admin/users", adminUserRoutes);
-app.use("/admin/properties", adminPropertyRoutes);
+app.use("/api/admin/users", adminUserRoutes);
+app.use("/api/admin/properties", adminPropertyRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
