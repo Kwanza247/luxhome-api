@@ -74,7 +74,6 @@ async function uploadBufferToCloudinary(
   });
 }
 
-// CREATE PROPERTY
 export const createProperty = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -187,7 +186,6 @@ export const createProperty = async (
       },
     });
 
-    // CLEAR CACHE after creation
     await clearCacheByPattern("properties*");
 
     return res.status(201).json({
@@ -201,7 +199,6 @@ export const createProperty = async (
   }
 };
 
-// UPDATE PROPERTY
 export const updateProperty = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -291,7 +288,6 @@ export const updateProperty = async (
       }
     }
 
-    // CLEAR CACHE after update
     await clearCacheByPattern("properties*");
 
     return res.json({
@@ -305,7 +301,6 @@ export const updateProperty = async (
   }
 };
 
-// GET MY PROPERTIES
 export const getMyProperties = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -333,7 +328,6 @@ export const getMyProperties = async (
   }
 };
 
-// GET ALL PROPERTIES
 export const getAllProperties = async (req: Request, res: Response) => {
   try {
     const properties = await Property.find({ status: "pending" })
@@ -351,7 +345,6 @@ export const getAllProperties = async (req: Request, res: Response) => {
   }
 };
 
-// DELETE PROPERTY
 export const deleteProperty = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -406,7 +399,6 @@ export const deleteProperty = async (
       console.error("Algolia delete failed:", err);
     }
 
-    // CLEAR CACHE after deletion
     await clearCacheByPattern("properties*");
 
     return res.json({
@@ -419,7 +411,6 @@ export const deleteProperty = async (
   }
 };
 
-// GET PROPERTY BY ID
 export const getPropertyById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
