@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import User from "../models/User";
+import PendingUser from "../models/PendingUser";
 import jwt, { SignOptions } from "jsonwebtoken";
 import crypto from "crypto";
 import cloudinary from "../config/cloudinary";
@@ -40,14 +41,17 @@ export const register = async (req: Request, res: Response) => {
         .json({ success: false, message: "All fields required" });
     }
 
-    if (
-      await User.findOne({
-        $or: [
-          { email: email.trim().toLowerCase() },
-          { username: username.trim() },
-        ],
-      })
-    ) {
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedUsername = username.trim();
+
+    const existingUser = await User.findOne({
+      $or: [{ email: trimmedEmail }, { username: trimmedUsername }],
+    });
+    const existingPending = await PendingUser.findOne({
+      $or: [{ email: trimmedEmail }, { username: trimmedUsername }],
+    });
+
+    if (existingUser || existingPending) {
       return res
         .status(409)
         .json({ success: false, message: "Username or email taken" });
@@ -56,22 +60,20 @@ export const register = async (req: Request, res: Response) => {
     const code = crypto.randomInt(100000, 999999).toString();
     const expires = new Date(Date.now() + 10 * 60 * 1000);
 
-    const user = await User.create({
-      username: username.trim(),
-      email: email.trim().toLowerCase(),
+    const pendingUser = await PendingUser.create({
+      username: trimmedUsername,
+      email: trimmedEmail,
       password,
-      isVerified: false,
       verificationCode: code,
       verificationCodeExpires: expires,
-      role: null,
     });
 
-    await sendVerificationCode(user.email, code);
+    await sendVerificationCode(pendingUser.email, code);
 
     return res.status(201).json({
       success: true,
       message: "Verification code sent",
-      userId: user._id,
+      userId: pendingUser._id,
     });
   } catch (err: any) {
     console.error(err);
@@ -88,22 +90,41 @@ export const verifyEmail = async (req: Request, res: Response) => {
         .json({ success: false, message: "Email and code required" });
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    const trimmedEmail = email.trim().toLowerCase();
+    const codeTrimmed = code.trim();
+
+    const pendingUser = await PendingUser.findOne({
+      email: trimmedEmail,
+    }).select("+password");
     if (
-      !user ||
-      user.verificationCode !== code.trim() ||
-      !user.verificationCodeExpires ||
-      user.verificationCodeExpires < new Date()
+      !pendingUser ||
+      pendingUser.verificationCode !== codeTrimmed ||
+      pendingUser.verificationCodeExpires < new Date()
     ) {
       return res
         .status(400)
         .json({ success: false, message: "Invalid/expired code" });
     }
 
-    user.isVerified = true;
-    delete user.verificationCode;
-    delete user.verificationCodeExpires;
-    await user.save();
+    const existingUser = await User.findOne({
+      $or: [{ email: pendingUser.email }, { username: pendingUser.username }],
+    });
+    if (existingUser) {
+      await pendingUser.deleteOne();
+      return res
+        .status(409)
+        .json({ success: false, message: "Account already exists" });
+    }
+
+    const user = await User.create({
+      username: pendingUser.username,
+      email: pendingUser.email,
+      password: pendingUser.password,
+      isVerified: true,
+      role: null,
+    });
+
+    await pendingUser.deleteOne();
 
     const onboardingToken = generateOnboardingToken(user._id.toString());
 
@@ -277,12 +298,11 @@ export const login = async (req: Request, res: Response) => {
 
     const token = generateAccessToken(user._id.toString(), user.role!);
 
-    // Set cookie for ALL users (admin + host + renter)
     res.cookie("token", token, {
-      httpOnly: false, // Allow client-side access for Next.js
+      httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      maxAge: 7 * 24 * 60 * 60 * 1000,
       path: "/",
     });
 

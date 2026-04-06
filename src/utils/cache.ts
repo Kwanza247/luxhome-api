@@ -4,7 +4,6 @@ export const generateCacheKey = (query: any) => {
   return `search:${JSON.stringify(query)}`;
 };
 
-
 export const getCache = async (key: string) => {
   if (!redis) return null;
 
@@ -18,8 +17,6 @@ export const setCache = async (key: string, value: any, ttlSeconds = 300) => {
   await redis.set(key, JSON.stringify(value), "EX", ttlSeconds);
 };
 
-
-//function to clear after create/update/delete property
 export const clearCacheByPattern = async (pattern: string) => {
   if (!redis) return;
 
