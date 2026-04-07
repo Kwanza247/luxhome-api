@@ -36,7 +36,7 @@
     "node-fetch": "^2.7.0",
     "node-tsc": "^0.0.14",
     "nodemailer": "^6.10.1",
-    "resend": "^6.9.3",
+    "resend": "^6.10.0",
     "response-time": "^2.3.2",
     "sriracha": "^1.0.0",
     "stripe": "^21.0.1",
