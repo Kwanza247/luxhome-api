@@ -1,6 +1,9 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 import mongoose from "mongoose";
 import User from "../models/User";
 
@@ -18,7 +21,12 @@ const seedAdmin = async () => {
     });
 
     if (existingAdmin) {
-      console.log("👤 Admin already exists. Skipping seed.");
+      console.log("👤 Admin already exists. Updating password and role...");
+      existingAdmin.password = "Lux##815";
+      existingAdmin.role = "admin";
+      existingAdmin.isVerified = true;
+      await existingAdmin.save();
+      console.log("✅ Admin updated successfully!");
       process.exit(0);
     }
 
