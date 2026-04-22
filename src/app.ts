@@ -23,6 +23,7 @@ app.use(
       "http://localhost:3000",
       "http://localhost:3001",
       "https://luxhome-client.vercel.app",
+      "https://luxhome.archsaintnexus.com",
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
